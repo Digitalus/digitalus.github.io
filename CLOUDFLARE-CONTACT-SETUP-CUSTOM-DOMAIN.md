@@ -15,7 +15,7 @@ The main walkthrough lives in [CLOUDFLARE-CONTACT-SETUP.md](CLOUDFLARE-CONTACT-S
 
 ## Option A: serve the Worker from your own domain
 
-Requires the domain (`mediagroup.dev` or similar) to be an active zone in your
+Requires the domain (`mediadev.app` or similar) to be an active zone in your
 Cloudflare account.
 
 1. Deploy the Worker first and confirm it works on its `*.workers.dev` URL.
@@ -66,29 +66,27 @@ ALLOWED_ORIGINS = "https://your-domain.com,https://www.your-domain.com,http://lo
 Redeploy the Worker. Visitors on the old `digitalus.github.io` origin will now be
 rejected unless you keep both origins in the list.
 
-## Option C: send with Cloudflare Email Workers instead of Resend
+## Option C: the send panel — already the default
 
-Cloudflare can send mail from a Worker without a third party, but only from a
-zone you own with Email Routing enabled, and the code has to change:
-
-1. Enable **Email Routing** on your zone and verify the destination address.
-   This step is inbound mail; it is **not** the sender.
-2. Add a `send_email` binding in `wrangler.toml`:
+The Worker no longer uses Resend. Sending goes through the Cloudflare Email
+Service `send_email` binding, which is already the implemented default — see
+[CLOUDFLARE-CONTACT-SETUP.md](CLOUDFLARE-CONTACT-SETUP.md). This section only
+records the requires-what:
 
 ```toml
 [[send_email]]
-name = "SEND_EMAIL"
+name = "EMAIL"
+remote = true
 ```
 
-3. In `contact-worker.js`, replace the Resend call with an `EmailMessage` built
-   from `cloudflare:email` and `env.SEND_EMAIL.send(message)`. The binding only
-   accepts addresses on your verified zone.
-4. The destination must be a verified Email Routing address, and deliverability
-   depends on your domain's SPF/DKIM records.
-
-Resend is the default here because it needs no zone, works from any host, and
-gives a delivery log. Cloudflare's binding avoids a third party but ties the
-Worker to a domain you must own and verify.
+1. Email Routing enabled on the zone, with the destination address verified.
+   This step is inbound mail; the binding is the sender.
+2. The zone onboarded for Email Service sending (`npx wrangler email sending list`).
+3. `env.EMAIL.send()` in `contact-worker.js` builds an `EmailMessage` from
+   `cloudflare:email` and a MIME message from `mimetext`.
+4. Both `MAIL_FROM` and `MAIL_TO` must be addresses on the verified zone; the
+   destination has to be a mailbox that can read mail, since replies go to the
+   visitor's address via `Reply-To`.
 
 ## Things that do not work
 

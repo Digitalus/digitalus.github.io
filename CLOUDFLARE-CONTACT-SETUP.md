@@ -1,79 +1,91 @@
-# Contact form: Cloudflare Worker + Resend
+# Contact form: Cloudflare Worker + Email Service binding
 
 The contact form is a static page, so it needs a small server to send mail. That
 server is a Cloudflare Worker that accepts JSON from the browser, validates it,
-and hands the message to [Resend](https://resend.com), which delivers it to your
-inbox.
+and sends the message through the Cloudflare Email Service `send_email`
+binding — no third-party provider and no API keys involved.
 
 ```
 browser (js/scripts.js)
    │  POST application/json  (CORS-checked)
    ▼
 Worker (contact-worker.js)
-   │  POST https://api.resend.com/emails  (Bearer key)
+   │  env.EMAIL.send(EmailMessage)   ← `send_email` binding in wrangler.toml
    ▼
-Resend  ──►  your inbox
+Cloudflare Email Service  ──►  your inbox
 ```
 
-There is no PHP, no form service, and nothing secret in this repository. The
-API key lives in Cloudflare as a Worker secret.
+There is no PHP, no form service, and nothing secret anywhere: not in this
+repository and not in the Cloudflare account either. The binding is an
+authorization by configuration — a Worker with the binding can only mail
+addresses on your verified zone.
 
 ## What you need
 
 - A Cloudflare account (the free plan is enough)
-- A [Resend](https://resend.com) account
-- A domain you control, verified in Resend — for example `mediagroup.dev`
+- A domain you own, active as a zone in that account — for example
+  `mediadev.app`
 - Node.js 18+ so you can run Wrangler through `npx`
 
-## 1. Verify your sending domain in Resend
+## 1. Enable Email Routing and verify the destination
 
-1. In Resend, open **Domains → Add Domain** and enter your domain.
-2. Add the DNS records Resend shows you (SPF, DKIM, and usually a DMARC entry).
-   If the domain is on Cloudflare, this is the same DNS panel you already use.
-3. Wait for the domain to show **Verified**.
+1. In the Cloudflare dashboard, open your zone → **Email → Email Routing** and
+   enable it if it is not already on.
+2. Add the mailbox that should receive contact messages as a **destination
+   address** and verify it (the inbox receives a confirmation link).
 
-Cloudflare **Email Routing** is a different feature and does not count here: it
-only receives mail for your zone (MX records on the domain itself). Resend needs
-its own records on a `send.` subdomain plus a DKIM key, so a domain that already
-receives mail through Cloudflare still has to be added to Resend.
+The `send_email` binding delivers to verified destination addresses only.
+Until this step is done, every send fails and the Worker answers `502
+send_failed`. That is the most common cause of that error.
 
-Until this step is done, Resend rejects every send with a 403. That is the most
-common cause of a `502 send_failed` from the Worker.
+This step also puts SPF/DKIM records for the domain in place, which the
+outbound side needs for deliverability.
 
-## 2. Create an API key
+## 2. Onboard the domain for sending
 
-In Resend, open **API Keys → Create API Key**, scope it to **Sending access**,
-and copy the value. It is shown once. Do not put it in any file in this repo.
+The binding sends from an address on the same zone, and the zone has to be
+onboarded to Email Service sending. Check from the repo root:
+
+```powershell
+npx wrangler email sending list
+```
+
+The dashboard path is your zone → **Email → Email Sending**. Some zones are
+enrolled automatically when Email Routing is enabled; others need sending
+enabled there first.
 
 ## 3. Configure the Worker
 
-`wrangler.toml` already points at `contact-worker.js`. Edit the `[vars]` block:
+`wrangler.toml` already contains the vars and the binding. Edit to match your
+zone:
 
 ```toml
 [vars]
-MAIL_TO = "you@example.com"                                  # where messages land
-MAIL_FROM = "Website Contact <no-reply@example.com>"          # verified domain
+MAIL_TO = "you@example.com"                                  # verified destination mailbox
+MAIL_FROM = "Website Contact <no-reply@example.com>"          # address on the zone
+
+# Email Service binding. This must stay a top-level array of tables: putting it
+# under [vars] turns it into a plain string variable and env.EMAIL disappears.
+[[send_email]]
+name = "EMAIL"
+remote = true
 ```
 
-Then store the key as a secret and log in:
-
-```powershell
-npx wrangler login
-npx wrangler secret put RESEND_API_KEY
-```
-
-Paste the key when prompted. Secrets are encrypted at Cloudflare and are never
-written to `wrangler.toml`.
+Both addresses must be on the zone that sends the mail. `MAIL_TO` has to be a
+mailbox you can actually read — the reply-to address of each message is the
+visitor's address, never your own.
 
 ### Environment variables
 
 | Name | Where | Required | Purpose |
 |---|---|---|---|
-| `RESEND_API_KEY` | secret | yes | Authenticates the send |
-| `MAIL_TO` | `[vars]` | yes | Destination mailbox |
-| `MAIL_FROM` | `[vars]` | yes | Sender; must be on a Resend-verified domain |
+| `MAIL_TO` | `[vars]` | yes | Destination mailbox (verified destination address) |
+| `MAIL_FROM` | `[vars]` | yes | Sender; must be on the onboarded zone |
 | `MAIL_SUBJECT` | `[vars]` | no | Defaults to `:GitHub-CONTACT` |
 | `ALLOWED_ORIGINS` | `[vars]` | no | Comma-separated browser origins; defaults to `https://digitalus.github.io`, `http://localhost:4000`, `http://127.0.0.1:4000` |
+
+There are **no secrets**. If a key of any kind is ever asked for, the setup has
+gone off the rails.
 
 ## 4. Deploy
 
@@ -131,16 +143,12 @@ logs with `npx wrangler tail` while testing.
 npm run worker:dev      # serves the Worker on http://127.0.0.1:8787
 ```
 
-For secrets during local dev, create a `.dev.vars` file next to
-`wrangler.toml` (it is git-ignored):
-
-```
-RESEND_API_KEY=re_your_key_here
-```
-
-Then temporarily set `data-worker-url="http://127.0.0.1:8787"` on the form, run
-Jekyll, and submit. `127.0.0.1:4000` is already in the default origin allowlist,
-so the browser will accept the response. Revert the attribute before committing.
+With `remote = true`, Wrangler proxies binding calls to the real Email Service,
+so a local run can send mail for real — keep that in mind before pointing the
+form at localhost. Temporarily set
+`data-worker-url="http://127.0.0.1:8787"` on the form, run Jekyll, and submit.
+`127.0.0.1:4000` is already in the default origin allowlist, so the browser
+accepts the response. Revert the attribute before committing.
 
 ## How the Worker behaves
 
@@ -152,8 +160,8 @@ so the browser will accept the response. Revert the attribute before committing.
 | Body that is not JSON | `415` or `400 invalid_json` |
 | Missing or oversized fields, bad email | `422` with a `fields` object |
 | Honeypot field `company` filled | `200 success` and the message is dropped |
-| `RESEND_API_KEY`, `MAIL_TO`, or `MAIL_FROM` missing | `500 not_configured` |
-| Resend rejects the send | `502 send_failed` (details go to the Worker log) |
+| `EMAIL` binding, `MAIL_TO`, or `MAIL_FROM` missing | `500 not_configured` |
+| The send itself fails | `502 send_failed` (details go to the Worker log) |
 
 Limits: name 100 characters, email 254, topic 120, message 5000. Control
 characters are stripped so nothing can inject mail headers.
@@ -164,39 +172,23 @@ characters are stripped so nothing can inject mail headers.
 |---|---|
 | Console: "blocked by CORS policy" | The origin is not in `ALLOWED_ORIGINS`. Add it, redeploy, reload |
 | `403 origin_not_allowed` | Same as above — check scheme, host, and port match exactly |
-| `500 not_configured` | A secret or `[vars]` value is missing; run `npx wrangler secret list` and re-check `wrangler.toml` |
-| `502 send_failed` | Run `npx wrangler tail`. Usually the Resend domain is unverified or `MAIL_FROM` is not on that domain |
-| `200 success` but no mail | Check the spam folder; then Resend's **Emails** log for delivery status |
+| `500 not_configured` | `EMAIL` binding or a `[vars]` value is missing; check `wrangler.toml` and redeploy |
+| `502 send_failed` | Run `npx wrangler tail`. Usually the zone is not onboarded for sending (`wrangler email sending list`) or `MAIL_TO` is not a verified destination |
+| `200 success` but no mail | Check the spam folder; then Email Routing logs in the dashboard |
 | Form says "not connected yet" | `data-worker-url` is empty in `index.html` |
 | Works with curl, fails in the browser | CORS, not the Worker: compare the preflight response with the origin your browser sends |
 
 ## Security notes
 
-- The API key exists only as a Worker secret. Rotate it in Resend and re-run
-  `npx wrangler secret put RESEND_API_KEY` if it is ever exposed.
+- There are no keys to rotate: nothing secret exists in this setup. The
+  addresses are the only configuration values.
 - `[vars]` values are visible to anyone who can read this repo — keep addresses
-  there, never keys.
+  there; there is nothing else to keep.
 - CORS is an allowlist, not authentication. The honeypot and size limits cut
   ordinary bot traffic; if the form gets targeted, put Cloudflare Turnstile in
   front of it and verify the token in `contact-worker.js` before sending.
-- Resend enforces its own sending limits and will suspend a domain that spams.
+- The binding only accepts addresses on the verified zone, which bounds what a
+  bad deployment could do. Free sending quotas still apply; abusive sending
+  will get the domain flagged.
 - Worker source, `wrangler.toml`, and this document are excluded from the
   published site in `_config.yml`, so they are not served from GitHub Pages.
-
-## Why the earlier plan did not work
-
-The previous version of this document had the browser POST `multipart/form-data`
-while labelling it `application/json`, asked a Worker to parse it as a form, had
-no CORS headers, and relied on Cloudflare **Email Routing** to deliver the mail.
-Two of those are impossible:
-
-- **Email Routing is inbound only.** It accepts mail addressed to your zone and
-  forwards it to a verified destination. It cannot be triggered by a Worker
-  `fetch` to send a message outward.
-- **`digitalus.github.io` cannot be added as a Cloudflare zone.** `github.io`
-  belongs to GitHub; you can only add domains you own.
-
-If you want Cloudflare to do the sending instead of Resend, that is possible
-with an Email Workers `send_email` binding on a zone you own — see
-[the custom domain guide](CLOUDFLARE-CONTACT-SETUP-CUSTOM-DOMAIN.md) for the
-trade-offs.

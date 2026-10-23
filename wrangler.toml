@@ -3,26 +3,30 @@
 # Deploy with:  npx wrangler deploy
 # Dev locally:  npx wrangler dev
 #
-# Secrets never belong in this file. Set them once with:
-#   npx wrangler secret put RESEND_API_KEY
+# Sending uses the Cloudflare Email Service `send_email` binding, so no API
+# keys or secrets are needed.
 #
 # See CLOUDFLARE-CONTACT-SETUP.md for the full walkthrough.
 
 name = "digitalus-contact"
 main = "contact-worker.js"
-compatibility_date = "2025-06-01"
+compatibility_date = "2026-10-15"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Where the message should land. Must be a mailbox you can read.
 MAIL_TO = "digitalus@mediadev.app"
 
-# Must be an address on a domain verified in Resend.
+# Must be an address on the domain onboarded to Cloudflare Email Service
+# (mediadev.app, with the digitalus.mediadev.app subdomain for the sender —
+# see: npx wrangler email sending list).
 MAIL_FROM = "Digitalus Contact <contact@digitalus.mediadev.app>"
 
 # Optional. Defaults to the fixed subject in contact-worker.js.
 # MAIL_SUBJECT = ":GitHub-CONTACT"
 
-send_email = [
-  { name = "EMAIL", remote = true }
-]
+# Email Service binding. This must stay a top-level array of tables: putting it
+# under [vars] turns it into a plain string variable and env.EMAIL disappears.
+[[send_email]]
+name = "EMAIL"
+remote = true
