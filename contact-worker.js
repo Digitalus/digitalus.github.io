@@ -19,7 +19,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DEFAULT_SUBJECT = ':GitHub-CONTACT';
 
 import { EmailMessage } from "cloudflare:email";
-import { createMimeMessage } from "mimetext";
+import { createMimeMessage, Mailbox } from "mimetext";
 
 export default {
   async fetch(request, env) {
@@ -113,7 +113,7 @@ export default {
       msg.setSender(config.from);
       msg.setRecipient(config.to);
       msg.setSubject(config.subject);
-      msg.setHeader('Reply-To', fields.email);
+      msg.setHeader('Reply-To', new Mailbox(fields.email));
       msg.addMessage({
         contentType: 'text/plain',
         data: emailObj.text,

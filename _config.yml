@@ -1,7 +1,7 @@
 title: Digitalus Maximus
 author: Digitalus
 description: Portfolio and blog of Digitalus Maximus, a web developer with 30+ years of experience building fast web apps, games, and tools.
-email: contact@mediagroup.dev
+email: digitalus@mediadev.app
 url: "https://digitalus.github.io"
 baseurl: ""
 permalink: /blog/:title/

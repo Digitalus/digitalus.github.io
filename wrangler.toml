@@ -15,7 +15,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Where the message should land. Must be a mailbox you can read.
-MAIL_TO = "digitalus@mediadev.app"
+MAIL_TO = "digitalus@msn.com"
 
 # Must be an address on the domain onboarded to Cloudflare Email Service
 # (mediadev.app, with the digitalus.mediadev.app subdomain for the sender —
