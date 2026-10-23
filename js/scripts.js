@@ -74,7 +74,107 @@
         var celebrate = function () {
             if (!intro) return;
             intro.innerHTML = introSuccess;
-            intro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            launchFireworks(submitBtn || intro);
+            // Let the first bursts fly off the button before the page moves.
+            window.setTimeout(function () {
+                intro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 600);
+        };
+
+        // Sprite fireworks erupting from the given element: three short
+        // bursts on a fixed, untouchable canvas, removed again once every
+        // spark is gone.
+        var launchFireworks = function (origin) {
+            var reducedMotion = window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!origin || reducedMotion || !window.requestAnimationFrame) return;
+
+            var box = origin.getBoundingClientRect();
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var canvas = document.createElement('canvas');
+            var ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            canvas.style.cssText =
+                'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;';
+            document.body.appendChild(canvas);
+            ctx.scale(dpr, dpr);
+
+            var palette = ['#fb923c', '#38bdf8', '#fde68a', '#f87171', '#a7f3d0'];
+            var cx = box.left + box.width / 2;
+            var cy = box.top + window.scrollY;
+            // Burst points in page coordinates so they track the smooth scroll.
+            var bursts = [
+                { x: cx, y: cy, at: 80 },
+                { x: cx - 80, y: cy - 40, at: 260 },
+                { x: cx + 80, y: cy - 60, at: 440 }
+            ];
+            var pieces = [];
+
+            var spawn = function (x, y, color) {
+                for (var i = 0; i < 28; i++) {
+                    var angle = Math.random() * Math.PI * 2;
+                    var speed = 2 + Math.random() * 4.5;
+                    pieces.push({
+                        x: x, y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.5,
+                        size: 2 + Math.random() * 3,
+                        life: 0,
+                        ttl: 55 + Math.random() * 25,
+                        color: color,
+                        spin: Math.random() * Math.PI,
+                        star: Math.random() < 0.35
+                    });
+                }
+            };
+
+            var start = null;
+            var nextBurst = 0;
+            var frame = function (now) {
+                if (start === null) start = now;
+                var elapsed = now - start;
+                while (nextBurst < bursts.length && elapsed >= bursts[nextBurst].at) {
+                    spawn(bursts[nextBurst].x, bursts[nextBurst].y, palette[nextBurst % palette.length]);
+                    nextBurst++;
+                }
+
+                ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                ctx.globalCompositeOperation = 'lighter';
+                var scrollY = window.scrollY;
+                for (var i = pieces.length - 1; i >= 0; i--) {
+                    var p = pieces[i];
+                    p.life++;
+                    if (p.life > p.ttl) { pieces.splice(i, 1); continue; }
+                    p.vy += 0.06;
+                    p.vx *= 0.985;
+                    p.vy *= 0.985;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    ctx.globalAlpha = 1 - (p.life / p.ttl);
+                    ctx.fillStyle = p.color;
+                    if (p.star) {
+                        ctx.save();
+                        ctx.translate(p.x, p.y - scrollY);
+                        ctx.rotate(p.spin);
+                        ctx.fillRect(-p.size * 2, -p.size * 0.5, p.size * 4, p.size);
+                        ctx.fillRect(-p.size * 0.5, -p.size * 2, p.size, p.size * 4);
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y - scrollY, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.globalAlpha = 1;
+
+                if (nextBurst < bursts.length || pieces.length) {
+                    requestAnimationFrame(frame);
+                } else if (canvas.parentNode) {
+                    canvas.parentNode.removeChild(canvas);
+                }
+            };
+            requestAnimationFrame(frame);
         };
 
         var fieldValue = function (name) {
@@ -125,7 +225,7 @@
                     if (result.ok && result.data && result.data.success) {
                         contactForm.reset();
                         celebrate();
-                        setStatus('Thanks — your message is on its way. I’ll reply soon.', false);
+                        setStatus('Thanks so much — your message is on its way. I’ll reply very soon.', false);
                         return;
                     }
                     if (result.data && result.data.error === 'validation_failed') {
