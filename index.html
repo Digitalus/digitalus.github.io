@@ -93,10 +93,9 @@ title: Home
                 <a href="mailto:{{ site.email }}?subject=Hello" class="font-medium text-accent hover:underline">{{ site.email }}</a>.
             </p>
         </div>
-        <!-- Set data-worker-url to the deployed Worker URL, for example
-             https://digitalus-contact.YOUR-SUBDOMAIN.workers.dev.
-             Leave it empty and the form falls back to the email link. -->
-        <form id="contactForm" action="#" method="post" class="space-y-5" data-worker-url="">
+        <!-- The Worker endpoint. If this is empty the form falls back to the
+             email link instead of posting. -->
+        <form id="contactForm" action="#" method="post" class="space-y-5" data-worker-url="https://digitalus-contact.tmg-web-app.workers.dev">
             <div>
                 <label for="name" class="mb-1.5 block text-sm font-medium text-ink">Name</label>
                 <input type="text" id="name" name="name" required class="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink focus:border-brand focus:outline-none">
