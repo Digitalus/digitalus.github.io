@@ -58,7 +58,8 @@ npm run watch:css           # rebuild on change while editing
 - **Liquid:** assign a split string to a variable before looping over it. `{% for x in "a,b" | split: "," %}` fails.
 - **`node_modules`, `package*.json`, and `css/tailwind.input.css` are excluded** from the built site in `_config.yml`.
 - **Contact email** is set once in `_config.yml` (`email`) and is used by the homepage contact text and the footer. The old placeholders (title, years of experience, email) have all been filled in.
-- **The contact form is not functional.** It posts to `submit.php`, which does not exist, and GitHub Pages cannot run PHP. A mailto link is the fallback. The URL was left as is on purpose.
+- **Contact form:** the static form posts JSON to a Cloudflare Worker (`contact-worker.js`, config in `wrangler.toml`) that sends mail through Resend. The endpoint is set per deployment in `index.html` via `data-worker-url`; while that attribute is empty, `js/scripts.js` shows an inline message and falls back to the `mailto` link. Setup is documented in `CLOUDFLARE-CONTACT-SETUP.md`. The worker, `wrangler.toml`, and the setup docs are excluded from the published site.
+- **Secrets:** the Resend key lives only as a Worker secret (`wrangler secret put RESEND_API_KEY`). Never put keys in `wrangler.toml`, `js/scripts.js`, or the HTML.
 - **Edit app JavaScript in `src/apps/<name>/script.js`**, then run `npm run build:js` and **commit the generated `apps/<name>/script.js`**. Never hand-edit the minified output, because the next build overwrites it. When adding a new app script, add it to the `build:js` script in `package.json`. The source files carry a `/*! Copyright ... */` header that Terser preserves.
 - **License:** all rights reserved, see `LICENSE`. The repo was previously GPL v3 and was changed to all rights reserved. `package.json` is marked `"license": "UNLICENSED"` and `"private": true`. Do not add open-source license text or headers to new files.
 

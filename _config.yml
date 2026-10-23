@@ -11,6 +11,14 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - README.md
+  - CLOUDFLARE-CONTACT-SETUP.md
+  - CLOUDFLARE-CONTACT-SETUP-CUSTOM-DOMAIN.md
+  - contact-worker.js
+  - wrangler.toml
+  - start_jekyll.bat
+  - setup_jekyll.py
+  - test_ruby.py
+  - .wrangler
   - node_modules
   - package.json
   - package-lock.json

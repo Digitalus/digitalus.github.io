@@ -7,3 +7,7 @@ vendor/
 Gemfile.lock
 node_modules/
 .playwright-mcp/
+
+# Cloudflare Worker
+.wrangler/
+.dev.vars
