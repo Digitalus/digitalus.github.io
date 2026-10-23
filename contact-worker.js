@@ -1,11 +1,10 @@
 /**
  * Contact form endpoint for https://digitalus.github.io
  *
- * Browser  --POST application/json-->  this Worker  --HTTPS-->  Resend  -->  inbox
+ * Browser  --POST application/json-->  this Worker  --Email Binding-->  Cloudflare Email Service  -->  inbox
  *
- * Nothing secret lives in this file. The API key is a Worker secret
- * (`wrangler secret put RESEND_API_KEY`); the addresses and allowed origins
- * come from [vars] in wrangler.toml. See CLOUDFLARE-CONTACT-SETUP.md.
+ * Nothing secret lives in this file. The addresses and allowed origins
+ * come from [vars] in wrangler.toml, and the EMAIL binding is defined there.
  */
 
 const LIMITS = { name: 100, email: 254, topic: 120, message: 5000 };
@@ -17,8 +16,10 @@ const DEFAULT_ORIGINS = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const DEFAULT_SUBJECT = ':GitHub-CONTACT';
+
+import { EmailMessage } from "cloudflare:email";
+import { createMimeMessage } from "mimetext";
 
 export default {
   async fetch(request, env) {
@@ -84,16 +85,15 @@ export default {
     }
 
     const config = {
-      apiKey: env.RESEND_API_KEY,
       to: env.MAIL_TO,
       from: env.MAIL_FROM,
       subject: env.MAIL_SUBJECT || DEFAULT_SUBJECT,
     };
-    const missing = ['apiKey:RESEND_API_KEY', 'to:MAIL_TO', 'from:MAIL_FROM'].filter((entry) => {
+    const missing = ['to:MAIL_TO', 'from:MAIL_FROM'].filter((entry) => {
       const key = entry.split(':')[0];
       return !config[key];
     });
-    if (missing.length > 0) {
+    if (missing.length > 0 || !env.EMAIL) {
       console.error('Contact form is missing configuration:', missing.map((m) => m.split(':')[1]).join(', '));
       return json(
         {
@@ -106,25 +106,28 @@ export default {
       );
     }
 
-    const email = buildEmail(fields, config, request);
-    let upstream;
+    const emailObj = buildEmail(fields, config, request);
+    
     try {
-      upstream = await fetch(RESEND_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(email),
+      const msg = createMimeMessage();
+      msg.setSender(config.from);
+      msg.setRecipient(config.to);
+      msg.setSubject(config.subject);
+      msg.setHeader('Reply-To', fields.email);
+      msg.addMessage({
+        contentType: 'text/plain',
+        data: emailObj.text,
       });
-    } catch (error) {
-      console.error('Resend request failed:', error && error.message);
-      return json({ success: false, error: 'send_failed' }, 502, cors);
-    }
 
-    if (!upstream.ok) {
-      const detail = (await upstream.text()).slice(0, 500);
-      console.error('Resend rejected the message:', upstream.status, detail);
+      const message = new EmailMessage(
+        config.from,
+        config.to,
+        msg.asRaw()
+      );
+
+      await env.EMAIL.send(message);
+    } catch (error) {
+      console.error('Email send failed:', error && error.message);
       return json({ success: false, error: 'send_failed' }, 502, cors);
     }
 
@@ -206,10 +209,6 @@ function buildEmail(fields, config, request) {
   ].join('\n');
 
   return {
-    from: config.from,
-    to: [config.to],
-    subject: config.subject,
     text,
-    reply_to: fields.email,
   };
 }

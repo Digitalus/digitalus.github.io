@@ -11,10 +11,11 @@
 name = "digitalus-contact"
 main = "contact-worker.js"
 compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Where the message should land. Must be a mailbox you can read.
-MAIL_TO = "digitalus@msn.com"
+MAIL_TO = "digitalus@mediadev.app"
 
 # Must be an address on a domain verified in Resend.
 MAIL_FROM = "Digitalus Contact <contact@digitalus.mediadev.app>"
@@ -22,6 +23,6 @@ MAIL_FROM = "Digitalus Contact <contact@digitalus.mediadev.app>"
 # Optional. Defaults to the fixed subject in contact-worker.js.
 # MAIL_SUBJECT = ":GitHub-CONTACT"
 
-# Optional. Comma-separated list of browser origins allowed to post.
-# Defaults to https://digitalus.github.io plus localhost:4000.
-# ALLOWED_ORIGINS = "https://digitalus.github.io,http://localhost:4000"
+send_email = [
+  { name = "EMAIL", remote = true }
+]
