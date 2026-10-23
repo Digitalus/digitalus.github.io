@@ -12,6 +12,7 @@ exclude:
   - Gemfile.lock
   - README.md
   - CLOUDFLARE-CONTACT-SETUP.md
+  - DIGITALUS-MEDIADEV-SNAPSHOT.md
   - CLOUDFLARE-CONTACT-SETUP-CUSTOM-DOMAIN.md
   - contact-worker.js
   - wrangler.toml
