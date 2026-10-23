@@ -14,9 +14,28 @@
     }
 
     if (menuToggle && menu) {
-        menuToggle.addEventListener('click', function () {
-            var open = menu.classList.toggle('hidden') === false;
+        var setMenu = function (open) {
+            menu.classList.toggle('hidden', !open);
             menuToggle.setAttribute('aria-expanded', String(open));
+        };
+
+        menuToggle.addEventListener('click', function () {
+            setMenu(menu.classList.contains('hidden'));
+        });
+
+        // Following a link should dismiss the menu, otherwise it stays open
+        // over the page (and reappears that way when going back).
+        menu.addEventListener('click', function (event) {
+            if (event.target.closest('a')) {
+                setMenu(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+                setMenu(false);
+                menuToggle.focus();
+            }
         });
     }
 
