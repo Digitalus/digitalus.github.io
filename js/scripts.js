@@ -63,6 +63,20 @@
             submitBtn.textContent = sending ? 'Sending…' : submitLabel;
         };
 
+        // Success callout lives in the intro paragraph next to the form.
+        // The original copy is kept so it returns if the visitor writes again.
+        var intro = document.getElementById('contactIntro');
+        var introDefault = intro ? intro.innerHTML : '';
+        var introSuccess =
+            '<strong class="font-medium text-ink">Message sent — it just landed in my inbox! 🎉</strong> ' +
+            'Thanks for reaching out; I usually reply within a day, so keep an eye on your mailbox.';
+
+        var celebrate = function () {
+            if (!intro) return;
+            intro.innerHTML = introSuccess;
+            intro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+
         var fieldValue = function (name) {
             var field = contactForm.elements[name];
             return field && typeof field.value === 'string' ? field.value.trim() : '';
@@ -92,6 +106,7 @@
             };
 
             setSending(true);
+            if (intro && intro.innerHTML !== introDefault) intro.innerHTML = introDefault;
             setStatus('Sending…', false);
 
             fetch(workerUrl, {
@@ -109,6 +124,7 @@
                 .then(function (result) {
                     if (result.ok && result.data && result.data.success) {
                         contactForm.reset();
+                        celebrate();
                         setStatus('Thanks — your message is on its way. I’ll reply soon.', false);
                         return;
                     }
