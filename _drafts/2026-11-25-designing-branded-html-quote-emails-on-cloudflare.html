@@ -1,0 +1,14 @@
+---
+layout: post
+title: "From Raw Pre Tags to Branded HTML Quote Emails"
+date: 2026-11-25
+description: "Planning a server-escaped HTML email layout with Markdown and logo attachments using Cloudflare Email Service."
+tags: [Cloudflare, Email, Architecture]
+conversation_id: "aa0f6b17-c098-4d36-9979-91945ff87e09"
+---
+
+<p>Getting transactional email working is milestone one; making those emails actually pleasant to read in an inbox is milestone two. Our first quote notifications wrapped the Markdown summary in a plain <code>&lt;pre&gt;</code> block — functional, sure, but miles away from the polish of the web app that generated it.</p>
+
+<p>Today I mapped out the upgrade for our Cloudflare Email Service worker endpoint (<code>/api/send-quote</code>). Instead of trusting raw HTML from the browser, the Worker constructs and escapes a table-based, email-client-safe HTML layout server-side — complete with the client's chosen brand colors, KPI summary cards, and an itemized estimate breakdown.</p>
+
+<p>Alongside the formatted HTML body, the upgraded flow attaches both the portable <code>.md</code> quote file and any uploaded brand logo file, keeps full quote JSON clean in D1 without base64 truncation, and routes copies cleanly across To, CC, and BCC.</p>
