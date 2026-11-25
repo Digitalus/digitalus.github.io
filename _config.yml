@@ -20,6 +20,7 @@ exclude:
   - setup_jekyll.py
   - test_ruby.py
   - .wrangler
+  - .secrets
   - node_modules
   - package.json
   - package-lock.json
