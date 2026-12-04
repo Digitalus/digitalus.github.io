@@ -1,3 +1,40 @@
+- title: MediaDev Quote Builder
+  description: An interactive project quote builder for websites and apps. An AI auto-builder suggests slogans, brand colors, and fonts, then a four-step flow with a live quote sidebar turns scope, budget, and timeline into an itemized estimate you can export or email.
+  image: /images/mediadev-screenshot.webp
+  alt: MediaDev.app quote builder showing the AI auto-builder and a live quote summary sidebar
+  width: 1280
+  height: 720
+  tech:
+    - React
+    - Tailwind CSS
+    - Cloudflare Workers
+    - AI
+  link: https://mediadev.app/
+
+- title: "Kindri: Woodvale"
+  description: A cozy creature-befriending RPG where every friend has a feeling. Travel a ring of ten towns and befriend creatures by reading their feelings and matching them with gestures, food, and melody, without ever fighting. Playable on Windows, Linux, Android, and iOS.
+  image: /images/kindri-screenshot.webp
+  alt: "Kindri: Woodvale game logo on a dark forest background"
+  width: 1280
+  height: 720
+  tech:
+    - Godot
+    - Game Dev
+    - RPG
+  link: https://www.kindri.net
+
+- title: Pompom Parade
+  description: A cozy gate-runner for phones. Steer a parade of fluffy felt critters through blue gates to grow it, dodge the pink ones, and throw confetti to cheer up the grumpy Grumble cloud. Gentle onboarding, gradual unlocks, and a kid-safe mode.
+  image: /images/pompom-parade-screenshot.webp
+  alt: Pompom Parade title art with felt critters marching across a stitched green meadow
+  width: 889
+  height: 500
+  tech:
+    - Godot
+    - Mobile
+    - Game Dev
+  link: /blog/pompom-parade-making-the-first-five-minutes-friendlier/
+
 - title: Desk Calculator
   description: A clean, keyboard-friendly desk calculator with a dark display, sign and percent toggles, and full keyboard support. Built with vanilla JavaScript, HTML, and CSS, with no dependencies.
   image: /images/calc-screenshot.webp
@@ -48,14 +85,14 @@
     - Productivity
   link: https://crm.mediagroup.dev
 
-- title: Company Website
-  description: The public website for Tri-State Media Group, a web, app, and multimedia studio. Features a dark, modern landing page with a clear hero message, service highlights, and calls to action that lead visitors to services and examples.
+- title: The Media Group Website
+  description: The public website for The Media Group, a web, app, and multimedia studio. A dark, modern landing page with service highlights, featured projects, and a built-in link to the MediaDev quote builder, served from Cloudflare Workers.
   image: /images/company-website-screenshot.webp
-  alt: Tri-State Media Group website landing page with hero message and services
-  width: 901
-  height: 886
+  alt: The Media Group website landing page with the headline Powering Your Digital Presence
+  width: 1280
+  height: 720
   tech:
     - Web Development
-    - Web Apps
+    - Cloudflare Workers
     - Multimedia
   link: https://www.mediagroup.dev

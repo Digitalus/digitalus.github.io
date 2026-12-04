@@ -32,10 +32,19 @@ A personal portfolio and blog for **Digitalus Maximus**, hosted on **GitHub Page
 
 ## Commands
 
-Ruby 3.3 is installed at `C:\Ruby33-x64\bin`. A new shell may need it on `PATH`:
+The dev machine runs **Linux Mint 22.3** with bash. Node comes from `nvm` (`~/.nvm`). Ruby is **not installed yet**. One-time setup, following Jekyll's Ubuntu guide, keeps gems in the home folder so no `sudo` is needed after the first step:
 
-```powershell
-$env:Path = "C:\Ruby33-x64\bin;" + $env:Path
+```bash
+sudo apt install ruby-full build-essential zlib1g-dev
+echo 'export GEM_HOME="$HOME/gems"' >> ~/.bashrc
+echo 'export PATH="$HOME/gems/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+gem install bundler
+```
+
+Then:
+
+```bash
 bundle install              # first time only
 bundle exec jekyll serve    # preview at http://localhost:4000
 npm install                 # first time only
@@ -46,7 +55,8 @@ npm run build               # all of the above
 npm run watch:css           # rebuild on change while editing
 ```
 
-- The shell is PowerShell on Windows. `&&` is not supported; use `;` or separate commands.
+- The shell is bash, so `&&` works. The repo moved from Windows on Nov 27, 2026; files use LF line endings.
+- Git pushes over SSH with the key in `~/.ssh/id_ed25519` (Digitalus account). The `gh` CLI is logged in as a different account (`tmg-web-app`), so don't use it to push this repo.
 - There is no test or lint step.
 
 ## Key Facts for Agents
